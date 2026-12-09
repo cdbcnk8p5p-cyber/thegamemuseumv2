@@ -1,4 +1,4 @@
-const CACHE='game-museum-v3-5-3-shelf-tabs-v58';
+const CACHE='game-museum-v3-5-3-shelf-tabs-v59';
 const CORE=[
   './',
   './index.html',
@@ -28,6 +28,7 @@ const CORE=[
   './haul-update-2026-09-05.js?v=3',
   './forgotten-worlds-haul-2026-09-27.js?v=1',
   './mw4-acquisition-2026-10-23.js?v=1',
+  './cex-motherwell-haul-2026-11-28.js?v=1',
   './IMG_2426(1).jpeg',
   './IMG_2427.jpeg',
   './wishlist-gallery.js?v=2',
