@@ -1,4 +1,4 @@
-const CACHE='game-museum-v3-5-3-shelf-tabs-v59';
+const CACHE='game-museum-v3-5-3-shelf-tabs-v60';
 const CORE=[
   './',
   './index.html',
@@ -29,6 +29,9 @@ const CORE=[
   './forgotten-worlds-haul-2026-09-27.js?v=1',
   './mw4-acquisition-2026-10-23.js?v=1',
   './cex-motherwell-haul-2026-11-28.js?v=1',
+  './gta-vi-gift-2026-12-25.js?v=1',
+  './assets/covers/grand-theft-auto-vi-xbox-cross-generation-2026-12-25.jpeg',
+  './assets/archive/grand-theft-auto-vi-xbox-cross-generation-original-2026-12-25.jpeg',
   './IMG_2426(1).jpeg',
   './IMG_2427.jpeg',
   './wishlist-gallery.js?v=2',
