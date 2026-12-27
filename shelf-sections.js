@@ -217,11 +217,13 @@
       const family = document.getElementById('familyFilter')?.value || '';
       const consoleValue = canonicalPlatform(document.getElementById('platformFilter')?.value || '');
       const gallery = document.getElementById('categoryFilter')?.value || '';
+      const type = document.getElementById('mediaTypeFilter')?.value || '';
       return (state?.games || []).filter(game => {
         const platform = canonicalPlatform(game.platform);
         return (!family || familyOf(platform) === family) &&
                (!consoleValue || platform === consoleValue) &&
-               (!gallery || game.category === gallery);
+               (!gallery || game.category === gallery) &&
+               (!type || museumMediaType(game) === type);
       });
     } catch (_) { return []; }
   }
@@ -317,7 +319,7 @@
     const grid = document.getElementById('collectionGrid');
     if (!grid) return;
     const refresh = () => setTimeout(refreshSections, 20);
-    ['familyFilter','platformFilter','categoryFilter'].forEach(id => {
+    ['familyFilter','platformFilter','categoryFilter','mediaTypeFilter'].forEach(id => {
       const el = document.getElementById(id);
       el?.addEventListener('input', refresh);
       el?.addEventListener('change', refresh);
@@ -394,10 +396,10 @@
     if (!button || button.dataset.shelfSectionCsv === 'yes') return;
     button.dataset.shelfSectionCsv = 'yes';
     button.onclick = () => {
-      const headers = ['ID','Game','Platform','Edition','Collection Shelf','Series','Category','Shop','Price','Purchase Date','Display Copy','Notes','Image'];
+      const headers = ['ID','Game','Platform','Edition','Collection Shelf','Series','Category','Shop','Price','Purchase Date','Type','Display Copy','Notes','Image'];
       const quote = value => `"${String(value ?? '').replaceAll('"','""')}"`;
       const rows = (state?.games || []).map(game => [
-        game.id,game.title,game.platform,game.edition,sectionLabel(derivedSection(game)),game.series,game.category,game.shop,game.price,game.date,game.display,game.notes,game.image
+        game.id,game.title,game.platform,game.edition,sectionLabel(derivedSection(game)),game.series,game.category,game.shop,game.price,game.date,museumMediaType(game),game.display,game.notes,game.image
       ].map(quote).join(','));
       if (typeof download === 'function') download(`game-museum-catalogue-${new Date().toISOString().slice(0,10)}.csv`,'text/csv;charset=utf-8',[headers.join(','),...rows].join('\n'));
     };

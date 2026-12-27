@@ -4,7 +4,8 @@
 
 /* Collection search + sort stay gold-outlined at all times. */
 #collection #searchInput,
-#collection #sortFilter{
+#collection #sortFilter,
+#collection #mediaTypeFilter{
   border-color:var(--gold)!important;
 }
 

@@ -219,17 +219,17 @@
 
   function setupCollection() {
     ensureCrossGeneration(); patchCardPresentation();
-    const family=document.getElementById('familyFilter'),consoleSelect=document.getElementById('platformFilter'),search=document.getElementById('searchInput'),gallery=document.getElementById('categoryFilter'),sort=document.getElementById('sortFilter'),resultCount=document.getElementById('resultCount'),grid=document.getElementById('collectionGrid');
-    if (!family||!consoleSelect||!search||!gallery||!sort||!grid) return;
+    const family=document.getElementById('familyFilter'),consoleSelect=document.getElementById('platformFilter'),search=document.getElementById('searchInput'),gallery=document.getElementById('categoryFilter'),media=document.getElementById('mediaTypeFilter'),sort=document.getElementById('sortFilter'),resultCount=document.getElementById('resultCount'),grid=document.getElementById('collectionGrid');
+    if (!family||!consoleSelect||!search||!gallery||!media||!sort||!grid) return;
     gallery.innerHTML='<option value="Main Collection">Main Shelf</option><option value="Display Gallery">Display Games</option><option value="">All Games</option>'; gallery.value='Main Collection';
     const currentPlatforms=()=>{ ensureCrossGeneration(); return [...new Set((state?.games||[]).map(effectivePlatform).filter(Boolean))].sort((a,b)=>rankPlatform(a)-rankPlatform(b)||a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'})); };
     function populateFamilies() { const current=family.value,platforms=currentPlatforms(),families=FAMILY_ORDER.filter(name=>platforms.some(p=>familyOf(p)===name)); family.innerHTML='<option value="">All platform families</option>'+families.map(name=>`<option value="${name}">${name}</option>`).join(''); if (families.includes(current)) family.value=current; }
     function populateConsoles(resetInvalid=true) { const current=canonical(consoleSelect.value),selectedFamily=family.value,choices=currentPlatforms().filter(p=>!selectedFamily||familyOf(p)===selectedFamily); consoleSelect.innerHTML='<option value="">All consoles</option>'+choices.map(p=>`<option value="${p}">${p}</option>`).join(''); if (choices.includes(current)) consoleSelect.value=current; else if (resetInvalid) consoleSelect.value=''; }
     function updateSortOptions() { const current=sort.value,specificConsole=Boolean(consoleSelect.value),options=[['title','A–Z'],...(!specificConsole?[['platform','Platform']]:[]),['newest','Newest entry'],['oldest','Oldest entry'],['priceHigh','Highest price'],['priceLow','Lowest price']]; sort.innerHTML=options.map(([value,label])=>`<option value="${value}">${label}</option>`).join(''); sort.value=options.some(([value])=>value===current)?current:'title'; }
     function renderCollection() {
-      ensureCrossGeneration(); patchCardPresentation(); updateMuseumTotals();
-      const q=norm(search.value),fam=family.value,p=canonical(consoleSelect.value),c=gallery.value,sortMode=sort.value;
-      let arr=state.games.filter(g=>{ const gp=effectivePlatform(g),hay=norm([g.title,gp,g.series,g.edition,g.category].join(' ')); return (!q||hay.includes(q))&&(!fam||familyOf(gp)===fam)&&(!p||gp===p)&&(!c||g.category===c); });
+      ensureCrossGeneration(); applyMuseumMediaTypes(state); patchCardPresentation(); updateMuseumTotals();
+      const q=norm(search.value),fam=family.value,p=canonical(consoleSelect.value),c=gallery.value,type=media.value,sortMode=sort.value;
+      let arr=state.games.filter(g=>{ const gp=effectivePlatform(g),hay=norm([g.title,gp,g.series,g.edition,g.category].join(' ')); return (!q||hay.includes(q))&&(!fam||familyOf(gp)===fam)&&(!p||gp===p)&&(!c||g.category===c)&&(!type||museumMediaType(g)===type); });
       if (sortMode==='priceHigh'||sortMode==='priceLow') arr=arr.filter(hasKnownPrice);
       arr.sort((a,b)=>{
         if (sortMode==='platform') return rankPlatform(effectivePlatform(a))-rankPlatform(effectivePlatform(b))||effectivePlatform(a).localeCompare(effectivePlatform(b))||a.title.localeCompare(b.title);
@@ -248,8 +248,8 @@
     populateFamilies(); populateConsoles(false); updateSortOptions(); renderCollection();
     family.addEventListener('input',()=>{populateConsoles(true);updateSortOptions();renderCollection();});
     consoleSelect.addEventListener('input',()=>{updateSortOptions();renderCollection();}); consoleSelect.addEventListener('change',()=>{updateSortOptions();renderCollection();});
-    search.addEventListener('input',renderCollection); gallery.addEventListener('input',renderCollection); gallery.addEventListener('change',renderCollection); sort.addEventListener('input',renderCollection); sort.addEventListener('change',renderCollection);
-    const clear=document.getElementById('clearFilters'); if (clear) clear.onclick=()=>{search.value='';family.value='';gallery.value='Main Collection';populateConsoles(true);updateSortOptions();sort.value='title';renderCollection();};
+    search.addEventListener('input',renderCollection); gallery.addEventListener('input',renderCollection); gallery.addEventListener('change',renderCollection); media.addEventListener('input',renderCollection); media.addEventListener('change',renderCollection); sort.addEventListener('input',renderCollection); sort.addEventListener('change',renderCollection);
+    const clear=document.getElementById('clearFilters'); if (clear) clear.onclick=()=>{search.value='';family.value='';gallery.value='Main Collection';media.value='';populateConsoles(true);updateSortOptions();sort.value='title';renderCollection();};
     let restoring=false; const observer=new MutationObserver(()=>{ if (restoring) return; const allowed=currentPlatforms().filter(p=>!family.value||familyOf(p)===family.value),values=[...consoleSelect.options].filter(o=>o.value).map(o=>canonical(o.value)); if (allowed.join('|')!==values.join('|')) {restoring=true;populateConsoles(false);updateSortOptions();restoring=false;} }); observer.observe(consoleSelect,{childList:true});
     setTimeout(()=>{populateFamilies();populateConsoles(false);updateSortOptions();renderCollection();},100);
     setTimeout(()=>{populateFamilies();populateConsoles(false);updateSortOptions();renderCollection();},700);
