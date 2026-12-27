@@ -147,6 +147,7 @@
   function physicalShelfLabel(value) {
     if (value === 'Main Collection') return 'Main Shelf';
     if (value === 'Display Gallery') return 'Display Shelf';
+    if (value === 'PlayStation Platinum') return 'PlayStation Platinum Shelf';
     if (!value) return 'All Games';
     return sectionLabel(value);
   }
@@ -166,14 +167,35 @@
     const style = document.createElement('style');
     style.id = 'museum-shelf-section-style';
     style.textContent = `
-      #collection .shelf-selector{grid-template-columns:repeat(4,minmax(0,1fr))}
-      #collection .shelf-tab.platinum{background:linear-gradient(135deg,#7f8a96,#c7d0d9);border-color:#e1e7ec!important;color:#111b24}
-      #collection .shelf-tab.platinum[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #465360,0 7px 18px rgba(0,0,0,.24)}
+      /* Three physical shelves in a row; All Games is a separate combined view below. */
+      #collection .shelf-selector{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #collection .shelf-tab{position:relative;min-height:54px;text-align:center;font-weight:850}
+      #collection .shelf-tab[data-shelf=""]{grid-column:1/-1;min-height:42px}
+      #collection .shelf-tab[aria-pressed="true"]:not(.platinum){background:linear-gradient(135deg,#f5d77d,#d7aa38)!important;color:#17202a!important;border:2px solid #f9e3a6!important;box-shadow:inset 0 0 0 1px #825f13,0 4px 12px rgba(215,170,56,.21);font-weight:950}
+      #collection .shelf-tab.platinum{background:linear-gradient(135deg,#626e7b,#818c99);border-color:#c5cdd5!important;color:#fff}
+      #collection .shelf-tab.platinum[aria-pressed="true"]{background:linear-gradient(135deg,#f1f4f7,#c3ccd5)!important;color:#111b24!important;border:2px solid #fff!important;box-shadow:inset 0 0 0 2px #536170,0 4px 12px rgba(210,220,230,.24);font-weight:950}
       #collection .shelf-tab.essentials,#collection .shelf-tab.ps-hits{background:#b51f2b;color:#fff}
       #collection .shelf-tab.xbox-classics{background:#16811e;color:#fff}
       #collection .shelf-tab.nintendo-selects,#collection .shelf-tab.nintendo-choice{background:#d71920;color:#fff}
-      #collection .shelf-tab.branded:not(.platinum)[aria-pressed="true"]{box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}
-      @media(max-width:620px){#collection .shelf-selector{grid-template-columns:repeat(2,minmax(0,1fr))}#collection .shelf-tab{min-height:44px;font-size:12px}}
+      #collection .shelf-tab[aria-pressed="true"]::after{content:"✓";position:absolute;top:4px;right:5px;font-size:12px;line-height:1;font-weight:1000;color:inherit}
+      /* Hall: three exclusive shelf totals, then All Games and Recorded spend side by side. */
+      #home .stat-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+      #home .stat-grid article{min-width:0;grid-column:span 2;display:flex;flex-direction:column}
+      #home .stat-grid article:has(#wishlistCount){grid-column:1/span 3}
+      #home .stat-grid article:has(#spendTotal){grid-column:4/span 3}
+      #home .stat-grid article:not(:has(#wishlistCount,#spendTotal)) small{min-height:2.5em;line-height:1.15}
+      #home .stat-grid article:not(:has(#wishlistCount,#spendTotal)) strong{margin-top:auto}
+      @media(max-width:620px){
+        #collection .shelf-selector{gap:6px}
+        #collection .shelf-tab:not([data-shelf=""]){flex-direction:column;gap:4px;min-height:66px;padding:8px 4px;font-size:11px;line-height:1.12}
+        #collection .shelf-tab[data-shelf=""]{font-size:12px;min-height:40px}
+        #collection .shelf-tab-icon{font-size:16px}
+        #home .stat-grid{gap:8px}
+        #home .stat-grid article{padding:11px 9px;border-radius:16px}
+        #home .stat-grid article:not(:has(#wishlistCount,#spendTotal)) small{font-size:11px;min-height:3.45em}
+        #home .stat-grid article:not(:has(#wishlistCount,#spendTotal)) strong{font-size:25px}
+        #home .stat-grid article:not(:has(#wishlistCount,#spendTotal)) span{font-size:9px;line-height:1.2}
+      }
       .badge.shelf-section-badge{font-weight:900}
       .badge.shelf-section-badge.platinum{background:linear-gradient(135deg,#89949f,#d3dae0);color:#101820}
       .badge.shelf-section-badge.essentials,.badge.shelf-section-badge.ps-hits{background:#b51f2b;color:#fff}

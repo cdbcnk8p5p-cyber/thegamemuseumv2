@@ -129,12 +129,16 @@
         if (game.display !== 'No') { game.display = 'No'; changed = true; }
       }
 
-      // GTA III Platinum is intentionally a Display Shelf copy.
+      // Grant moved this exact GTA III Platinum PS2 copy from Display to the Platinum Shelf.
       if (isGta3Platinum(game)) {
         if (game.edition !== 'Platinum') { game.edition = 'Platinum'; changed = true; }
         if (game.shelfSection !== PLATINUM) { game.shelfSection = PLATINUM; changed = true; }
-        if (game.category !== 'Display Gallery') { game.category = 'Display Gallery'; changed = true; }
-        if (game.display !== 'Yes') { game.display = 'Yes'; changed = true; }
+        if (game.category !== 'Main Collection') { game.category = 'Main Collection'; changed = true; }
+        if (game.display !== 'No') { game.display = 'No'; changed = true; }
+        if (typeof game.notes === 'string' && game.notes.includes('Display-only Platinum copy;')) {
+          game.notes = game.notes.replace('Display-only Platinum copy;', 'Platinum Shelf copy;');
+          changed = true;
+        }
       }
 
       if (isNfsDisplay(game) && game.shop !== 'CEX - Livingston') {
