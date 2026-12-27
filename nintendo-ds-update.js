@@ -136,6 +136,9 @@
       document.head.appendChild(style);
     }
 
+    // Keep the historical filter labels/styles, but let the current physical shelf controller handle filtering.
+    if(typeof window.MUSEUM_RENDER_PHYSICAL_SHELVES==='function') return;
+
     function refreshConsoles(){
       const selectedFamily=familySelect.value;
       const previous=consoleSelect.value;
