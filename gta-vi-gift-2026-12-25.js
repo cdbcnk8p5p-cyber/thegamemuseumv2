@@ -4,7 +4,7 @@
     id:'GM-GIFT-20261225-GTAVIXCG',title:'Grand Theft Auto VI',platform:'Xbox Cross Generation',
     series:'Grand Theft Auto',edition:'Standard',category:'Main Collection',status:'Owned',
     display:'No',shelfSection:'Standard Shelf',shop:'Gift',date:'2026-12-25',price:null,
-    format:'Digital Download Code',
+    format:'Code in a Box',
     image:'./assets/covers/grand-theft-auto-vi-xbox-cross-generation-2026-12-25.jpeg',
     archiveImage:'./assets/archive/grand-theft-auto-vi-xbox-cross-generation-original-2026-12-25.jpeg',
     notes:'Christmas Day gift (25 December 2026). Boxed digital download code, not a disc. Explicit exception to the physical-media collection rule. No purchase price recorded. Exact supplied clean cover used for display; original boxed-copy photograph preserved in the archive.'
