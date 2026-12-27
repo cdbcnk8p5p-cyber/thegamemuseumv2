@@ -1,4 +1,4 @@
-const CACHE='game-museum-v3-5-3-shelf-tabs-v62';
+const CACHE='game-museum-v3-5-3-shelf-tabs-v63';
 const CORE=[
   './',
   './index.html',
@@ -11,12 +11,12 @@ const CORE=[
   './data.js',
   './platform-standard.js?v=2',
   './haul-update-2026-08-12.js?v=2',
-  './nintendo-ds-update.js',
+  './nintendo-ds-update.js?v=2',
   './nintendo-sega-update.js?v=1',
   './ps2-update.js?v=1',
   './wishlist-covers.js?v=3',
   './data-integrity.js?v=1',
-  './filter-order.js?v=3',
+  './filter-order.js?v=4',
   './collection-platform-filter.js?v=4',
   './shelf-sections.js?v=4',
   './gta3-platinum-display-fix.js?v=2',

@@ -176,13 +176,13 @@ window.addEventListener('DOMContentLoaded',()=>{
   orderSelect(family,name=>{const i=familyOrder.indexOf(name);return i===-1?familyOrder.length:i});
   orderSelect(consoleSelect,name=>{const canonical=canonicalPlatform(name),i=platformOrder.indexOf(canonical);return i===-1?platformOrder.length:i});
 
-  if(gallery){
+  if(gallery&&typeof window.MUSEUM_RENDER_PHYSICAL_SHELVES!=='function'){
     const current=gallery.value;
     gallery.innerHTML='<option value="">All galleries</option><option value="Display Gallery">Display Gallery</option><option value="Main Collection">Main Collection</option>';
     if([...gallery.options].some(o=>o.value===current))gallery.value=current;
   }
 
-  if(sort){
+  if(sort&&typeof window.MUSEUM_RENDER_PHYSICAL_SHELVES!=='function'){
     const current=sort.value;
     sort.innerHTML='<option value="title">A–Z</option><option value="platform">Platform</option><option value="newest">Newest entries</option><option value="price">Highest price</option>';
     if([...sort.options].some(o=>o.value===current))sort.value=current;
