@@ -90,17 +90,7 @@
     const page=document.getElementById('collection'),filters=page?.querySelector('.filters'),gallery=document.getElementById('categoryFilter'),search=document.getElementById('searchInput'),family=document.getElementById('familyFilter'),consoleSelect=document.getElementById('platformFilter'),sort=document.getElementById('sortFilter');
     if(!page||!filters||!gallery||!search||!family||!consoleSelect||!sort)return false;
     installBaseStyles();
-    if(!document.getElementById('shelfSelector')){
-      const selector=document.createElement('div'); selector.id='shelfSelector'; selector.className='shelf-selector reveal'; selector.setAttribute('role','group'); selector.setAttribute('aria-label','Choose collection shelf');
-      [['Main Collection','🎮','Main Shelf'],['Display Gallery','🏆','Display Shelf'],['','🏛️','All Games']].forEach(([value,icon,label])=>{
-        const b=document.createElement('button'); b.type='button'; b.className='shelf-tab'; b.dataset.shelf=value; b.setAttribute('aria-pressed','false'); b.innerHTML=`<span class="shelf-tab-icon" aria-hidden="true">${icon}</span><span>${label}</span>`; selector.appendChild(b);
-      });
-      filters.before(selector);
-      const buttons=[...selector.querySelectorAll('.shelf-tab')];
-      const sync=()=>buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shelf===gallery.value)));
-      buttons.forEach(b=>b.addEventListener('click',()=>{gallery.value=b.dataset.shelf;sync();gallery.dispatchEvent(new Event('input',{bubbles:true}));}));
-      gallery.addEventListener('input',sync); gallery.addEventListener('change',sync); document.getElementById('clearFilters')?.addEventListener('click',()=>setTimeout(sync,0)); sync();
-    }
+    if(typeof window.MUSEUM_RENDER_PHYSICAL_SHELVES==='function')window.MUSEUM_RENDER_PHYSICAL_SHELVES();
     const galleryContainer=gallery.closest('label'); if(galleryContainer&&galleryContainer!==filters)galleryContainer.style.display='none'; else gallery.style.display='none'; gallery.setAttribute('aria-hidden','true');gallery.tabIndex=-1;
     if(!document.getElementById('museumFilterControls')){
       const owner=el=>{const label=el.closest('label');return label&&filters.contains(label)?label:el;};

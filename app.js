@@ -100,7 +100,7 @@ function platformFilter(){let s=$('#platformFilter'),cur=s.value,ps=[...new Set(
 function card(g){let pc=platformClass(g.platform);return `<button class="game-card" data-id="${esc(g.id)}">${cover(g)}<div class="game-info"><div class="badges"><span class="badge platform ${pc}">${esc(g.platform)}</span><span class="badge edition">${esc(g.edition||'Standard')}</span><span class="badge category">${esc(g.category||'Main Collection')}</span>${g.series?`<span class="badge series">${esc(g.series)}</span>`:''}</div><h3>${esc(g.title)}</h3></div></button>`}
 function collection(){
  let q=norm($('#searchInput').value),p=$('#platformFilter').value,c=$('#categoryFilter').value,media=$('#mediaTypeFilter').value,sort=$('#sortFilter').value;
- let arr=state.games.filter(g=>(!q||norm([g.title,g.platform,g.series,g.edition,g.category].join(' ')).includes(q))&&(!p||g.platform===p)&&(!c||g.category===c)&&(!media||museumMediaType(g)===media));
+ let arr=state.games.filter(g=>(!q||norm([g.title,g.platform,g.series,g.edition,g.category].join(' ')).includes(q))&&(!p||g.platform===p)&&(!c||(typeof window.MUSEUM_PHYSICAL_SHELF==='function'?window.MUSEUM_PHYSICAL_SHELF(g):g.category)===c)&&(!media||museumMediaType(g)===media));
  arr.sort((a,b)=>sort==='platform'?String(a.platform).localeCompare(b.platform)||a.title.localeCompare(b.title):sort==='price'?(Number(b.price)||0)-(Number(a.price)||0):sort==='newest'?String(b.date||'').localeCompare(String(a.date||'')):a.title.localeCompare(b.title));
  $('#resultCount').textContent=`${arr.length} ${arr.length===1?'record':'records'}`;$('#collectionGrid').innerHTML=arr.map(card).join('')||'<article class="panel">No catalogue records found.</article>';$$('.game-card').forEach(x=>x.onclick=()=>openGame(x.dataset.id))
 }

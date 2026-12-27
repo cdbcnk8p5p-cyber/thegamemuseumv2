@@ -134,18 +134,36 @@
   function updateMuseumTotals() {
     try {
       const games = Array.isArray(state?.games) ? state.games : [];
-      const display = games.filter(isDisplayGame).length;
-      const main = games.filter(g => g?.category === 'Main Collection' && !isDisplayGame(g)).length;
-      const all = main + display;
+      const group = game => typeof window.MUSEUM_PHYSICAL_SHELF === 'function' ? window.MUSEUM_PHYSICAL_SHELF(game) : isDisplayGame(game) ? 'Display Gallery' : 'Main Collection';
+      const counts = new Map();
+      games.forEach(game=>{const shelf=group(game);counts.set(shelf,(counts.get(shelf)||0)+1);});
+      const all=games.length;
       const mainEl=document.getElementById('mainCount'), displayEl=document.getElementById('displayCount'), allEl=document.getElementById('wishlistCount');
-      if (mainEl) mainEl.textContent=main;
-      if (displayEl) displayEl.textContent=display;
-      if (allEl) allEl.textContent=all;
-      const headline=document.getElementById('headlineTotal'); if (headline) headline.textContent=all;
-      const stats=[...document.querySelectorAll('#home .stat-grid article')];
-      if (stats[0]) { stats[0].querySelector('small').textContent='Main Shelf Total'; stats[0].querySelector('span').textContent='main-shelf games'; }
-      if (stats[1]) { stats[1].querySelector('small').textContent='Display Games Total'; stats[1].querySelector('span').textContent='display-only copies'; }
-      if (stats[2]) { stats[2].querySelector('small').textContent='All Games Total'; stats[2].querySelector('span').textContent='main + display'; }
+      const setTile=(el,title,subtitle,count)=>{if(!el)return;el.textContent=count;const card=el.closest('article');if(card){card.querySelector('small').textContent=title;card.querySelector('span').textContent=subtitle;}};
+      setTile(mainEl,'Main Shelf Total','main-shelf games',counts.get('Main Collection')||0);
+      setTile(displayEl,'Display Games Total','display-only copies',counts.get('Display Gallery')||0);
+      setTile(allEl,'All Games Total','all physical shelves',all);
+      const choices=typeof window.MUSEUM_PHYSICAL_SHELF_OPTIONS==='function'?window.MUSEUM_PHYSICAL_SHELF_OPTIONS(games):[];
+      const branded=choices.filter(value=>value&&value!=='Main Collection'&&value!=='Display Gallery');
+      const grid=document.querySelector('#home .stat-grid'), allTile=allEl?.closest('article');
+      if(grid&&allTile){
+        grid.querySelectorAll('[data-physical-shelf-total]').forEach(tile=>{if(!branded.includes(tile.dataset.physicalShelfTotal))tile.remove();});
+        branded.forEach(value=>{
+          let tile=[...grid.querySelectorAll('[data-physical-shelf-total]')].find(item=>item.dataset.physicalShelfTotal===value);
+          if(!tile){tile=document.createElement('article');tile.dataset.physicalShelfTotal=value;tile.append(document.createElement('small'),document.createElement('strong'),document.createElement('span'));allTile.before(tile);}
+          tile.querySelector('small').textContent=value+' Total';
+          tile.querySelector('strong').textContent=counts.get(value)||0;
+          tile.querySelector('span').textContent='separate shelf games';
+        });
+      }
+      const headline=document.getElementById('headlineTotal'); if(headline) headline.textContent=all;
+      const target=state.profile?.nextMajorMilestone||250;
+      const progress=Math.min(100,Math.round(all/target*100));
+      const copy=document.getElementById('headlineCopy'), pct=document.getElementById('progressPercent'), bar=document.getElementById('progressBar'), progressText=document.getElementById('progressText');
+      if(copy)copy.textContent='A living archive of physical games, special editions and the stories behind them. '+Math.max(0,target-all)+' catalogue entries remain to the next major milestone.';
+      if(pct)pct.textContent=progress+'%';
+      if(bar)bar.style.width=progress+'%';
+      if(progressText)progressText.textContent=all+' games are currently available in this app build. Your spreadsheet remains the master museum archive while the catalogue audit continues.';
     } catch (_) {}
   }
   function patchDashboard() {
@@ -164,9 +182,10 @@
       const baseCard=card;
       const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
       const patched=function(g) {
-        let html=baseCard(g)
-          .replace('>Main Collection</span>','>Main Shelf</span>')
-          .replace('>Display Gallery</span>','>Display Games</span>');
+        let html=baseCard(g);
+        const shelf=typeof window.MUSEUM_PHYSICAL_SHELF==='function'?window.MUSEUM_PHYSICAL_SHELF(g):g.category;
+        const label=shelf==='Display Gallery'?'Display Games':typeof window.MUSEUM_PHYSICAL_SHELF_LABEL==='function'?window.MUSEUM_PHYSICAL_SHELF_LABEL(shelf):shelf==='Main Collection'?'Main Shelf':shelf;
+        html=html.replace(/(<span class="badge category">)[\s\S]*?(<\/span>)/,(_match,open,close)=>open+esc(label)+close);
         const value=hasKnownPrice(g)?gbp.format(Number(g.price)):'Not recorded';
         return html.replace('</h3></div></button>',`</h3><div class="game-card-price"><span>Price</span><strong>${value}</strong></div></div></button>`);
       };
@@ -183,11 +202,12 @@
       const base=openGame;
       const patched=function(id) {
         base(id);
+        const game=state?.games?.find(item=>String(item.id)===String(id));
         [...document.querySelectorAll('#dialogContent .detail')].forEach(row => {
           const label=row.querySelector('span'), value=row.querySelector('strong');
-          if (label?.textContent === 'Gallery' && value) {
-            if (value.textContent === 'Main Collection') value.textContent='Main Shelf';
-            if (value.textContent === 'Display Gallery') value.textContent='Display Games';
+          if (label?.textContent === 'Gallery' && value && game) {
+            const shelf=typeof window.MUSEUM_PHYSICAL_SHELF==='function'?window.MUSEUM_PHYSICAL_SHELF(game):game.category;
+            value.textContent=shelf==='Display Gallery'?'Display Games':typeof window.MUSEUM_PHYSICAL_SHELF_LABEL==='function'?window.MUSEUM_PHYSICAL_SHELF_LABEL(shelf):shelf==='Main Collection'?'Main Shelf':shelf;
           }
         });
       };
@@ -227,9 +247,9 @@
     function populateConsoles(resetInvalid=true) { const current=canonical(consoleSelect.value),selectedFamily=family.value,choices=currentPlatforms().filter(p=>!selectedFamily||familyOf(p)===selectedFamily); consoleSelect.innerHTML='<option value="">All consoles</option>'+choices.map(p=>`<option value="${p}">${p}</option>`).join(''); if (choices.includes(current)) consoleSelect.value=current; else if (resetInvalid) consoleSelect.value=''; }
     function updateSortOptions() { const current=sort.value,specificConsole=Boolean(consoleSelect.value),options=[['title','A–Z'],...(!specificConsole?[['platform','Platform']]:[]),['newest','Newest entry'],['oldest','Oldest entry'],['priceHigh','Highest price'],['priceLow','Lowest price']]; sort.innerHTML=options.map(([value,label])=>`<option value="${value}">${label}</option>`).join(''); sort.value=options.some(([value])=>value===current)?current:'title'; }
     function renderCollection() {
-      ensureCrossGeneration(); applyMuseumMediaTypes(state); patchCardPresentation(); updateMuseumTotals();
+      ensureCrossGeneration(); applyMuseumMediaTypes(state); patchCardPresentation(); updateMuseumTotals(); if(typeof window.MUSEUM_RENDER_PHYSICAL_SHELVES==='function')window.MUSEUM_RENDER_PHYSICAL_SHELVES();
       const q=norm(search.value),fam=family.value,p=canonical(consoleSelect.value),c=gallery.value,type=media.value,sortMode=sort.value;
-      let arr=state.games.filter(g=>{ const gp=effectivePlatform(g),hay=norm([g.title,gp,g.series,g.edition,g.category].join(' ')); return (!q||hay.includes(q))&&(!fam||familyOf(gp)===fam)&&(!p||gp===p)&&(!c||g.category===c)&&(!type||museumMediaType(g)===type); });
+      let arr=state.games.filter(g=>{ const gp=effectivePlatform(g),hay=norm([g.title,gp,g.series,g.edition,g.category].join(' ')); return (!q||hay.includes(q))&&(!fam||familyOf(gp)===fam)&&(!p||gp===p)&&(!c||(typeof window.MUSEUM_PHYSICAL_SHELF==='function'?window.MUSEUM_PHYSICAL_SHELF(g):g.category)===c)&&(!type||museumMediaType(g)===type); });
       if (sortMode==='priceHigh'||sortMode==='priceLow') arr=arr.filter(hasKnownPrice);
       arr.sort((a,b)=>{
         if (sortMode==='platform') return rankPlatform(effectivePlatform(a))-rankPlatform(effectivePlatform(b))||effectivePlatform(a).localeCompare(effectivePlatform(b))||a.title.localeCompare(b.title);
@@ -239,7 +259,7 @@
         if (sortMode==='oldest') { if (hasKnownDate(a)!==hasKnownDate(b)) return hasKnownDate(a)?-1:1; return String(a.date||'').localeCompare(String(b.date||''))||a.title.localeCompare(b.title); }
         return a.title.localeCompare(b.title);
       });
-      if (resultCount) resultCount.textContent=`${arr.length} ${arr.length===1?'record':'records'}${(sortMode==='priceHigh'||sortMode==='priceLow')?' with recorded prices':''}`;
+      if (resultCount) resultCount.textContent=`${arr.length} ${arr.length===1?'record':'records'} • ${typeof window.MUSEUM_PHYSICAL_SHELF_LABEL==='function'?window.MUSEUM_PHYSICAL_SHELF_LABEL(c):gallery.options[gallery.selectedIndex]?.textContent||'All Games'}${(sortMode==='priceHigh'||sortMode==='priceLow')?' with recorded prices':''}`;
       grid.innerHTML=arr.map(g=>card(g)).join('')||`<article class="panel">${(sortMode==='priceHigh'||sortMode==='priceLow')?'No recorded prices found for this selection.':'No catalogue records found.'}</article>`;
       $$('.game-card').forEach(x=>x.onclick=()=>openGame(x.dataset.id));
     }

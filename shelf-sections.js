@@ -136,32 +136,49 @@
 
   const sectionLabel = section => section === STANDARD ? 'Standard Shelf' : section;
 
+  // Physical shelves are exclusive: a display-only special edition stays on Display
+  // even if it carries Platinum or another branded edition label.
+  function physicalShelf(game) {
+    if (game?.category === 'Display Gallery' || normal(game?.display) === 'yes') return 'Display Gallery';
+    const section = derivedSection(game);
+    return section === STANDARD ? 'Main Collection' : section;
+  }
+
+  function physicalShelfLabel(value) {
+    if (value === 'Main Collection') return 'Main Shelf';
+    if (value === 'Display Gallery') return 'Display Shelf';
+    if (!value) return 'All Games';
+    return sectionLabel(value);
+  }
+
+  function physicalShelfOptions(games) {
+    const branded = [...new Set(['PlayStation Platinum', ...(games || []).map(physicalShelf).filter(value => value !== 'Main Collection' && value !== 'Display Gallery')])];
+    branded.sort((a,b) => sectionRank(a) - sectionRank(b) || a.localeCompare(b));
+    return ['Main Collection','Display Gallery',...branded,''];
+  }
+
+  window.MUSEUM_PHYSICAL_SHELF = physicalShelf;
+  window.MUSEUM_PHYSICAL_SHELF_LABEL = physicalShelfLabel;
+  window.MUSEUM_PHYSICAL_SHELF_OPTIONS = physicalShelfOptions;
+
   function injectStyles() {
     if (document.getElementById('museum-shelf-section-style')) return;
     const style = document.createElement('style');
     style.id = 'museum-shelf-section-style';
     style.textContent = `
-      .shelf-section-wrap{width:100%;padding-top:2px;position:relative;z-index:35}
-      .shelf-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 4px 8px}
-      .shelf-section-heading span:first-child{font-size:10px;font-weight:950;letter-spacing:1.5px;color:var(--muted)}
-      .shelf-section-heading small{font-size:9px;color:var(--muted);font-weight:700;text-align:right}
-      .shelf-section-tabs{display:flex;gap:8px;flex-wrap:wrap}
-      .shelf-section-tab{border:1px solid #40566a;background:#17293a;color:#dce7ef;border-radius:12px;padding:10px 12px;font-size:11px;font-weight:900;line-height:1.15;cursor:pointer;transition:.16s;min-height:38px}
-      .shelf-section-tab[aria-pressed="true"]{box-shadow:0 7px 18px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.16);transform:translateY(-1px)}
-      .shelf-section-tab.standard[aria-pressed="true"]{background:linear-gradient(135deg,#2c4255,#182b3d);border-color:#d5ae46;color:#fff}
-      .shelf-section-tab.platinum{background:linear-gradient(135deg,#7f8a96,#c7d0d9);border-color:#e1e7ec;color:#111b24}
-      .shelf-section-tab.platinum[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(225,231,236,.32),0 8px 20px rgba(0,0,0,.34)}
-      .shelf-section-tab.essentials,.shelf-section-tab.ps-hits{background:#b51f2b;border-color:#e45b65;color:#fff}
-      .shelf-section-tab.xbox-classics{background:#16811e;border-color:#4dbb54;color:#fff}
-      .shelf-section-tab.nintendo-selects,.shelf-section-tab.nintendo-choice{background:#d71920;border-color:#ff565b;color:#fff}
-      .shelf-section-tab.other{background:#34485d;border-color:#62798d;color:#fff}
+      #collection .shelf-selector{grid-template-columns:repeat(4,minmax(0,1fr))}
+      #collection .shelf-tab.platinum{background:linear-gradient(135deg,#7f8a96,#c7d0d9);border-color:#e1e7ec!important;color:#111b24}
+      #collection .shelf-tab.platinum[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #465360,0 7px 18px rgba(0,0,0,.24)}
+      #collection .shelf-tab.essentials,#collection .shelf-tab.ps-hits{background:#b51f2b;color:#fff}
+      #collection .shelf-tab.xbox-classics{background:#16811e;color:#fff}
+      #collection .shelf-tab.nintendo-selects,#collection .shelf-tab.nintendo-choice{background:#d71920;color:#fff}
+      #collection .shelf-tab.branded:not(.platinum)[aria-pressed="true"]{box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}
+      @media(max-width:620px){#collection .shelf-selector{grid-template-columns:repeat(2,minmax(0,1fr))}#collection .shelf-tab{min-height:44px;font-size:12px}}
       .badge.shelf-section-badge{font-weight:900}
       .badge.shelf-section-badge.platinum{background:linear-gradient(135deg,#89949f,#d3dae0);color:#101820}
       .badge.shelf-section-badge.essentials,.badge.shelf-section-badge.ps-hits{background:#b51f2b;color:#fff}
       .badge.shelf-section-badge.xbox-classics{background:#16811e;color:#fff}
       .badge.shelf-section-badge.nintendo-selects,.badge.shelf-section-badge.nintendo-choice{background:#d71920;color:#fff}
-      .shelf-section-empty{display:none;margin:12px 0 0;padding:16px;border:1px dashed var(--line);border-radius:14px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:700}
-      @media(max-width:620px){.shelf-section-tabs{gap:6px}.shelf-section-tab{padding:9px 10px;font-size:10px;flex:1 1 auto}.shelf-section-heading small{display:none}}
     `;
     document.head.appendChild(style);
   }
@@ -176,7 +193,13 @@
         if (section !== STANDARD) {
           const text = typeof esc === 'function' ? esc(sectionLabel(section)) : sectionLabel(section);
           const badge = `<span class="badge shelf-section-badge ${sectionClass(section)}">${text}</span>`;
-          html = html.replace(/(<div class="badges">[\s\S]*?)(<\/div><h3>)/, `$1${badge}$2`);
+          if (physicalShelf(game) === section) {
+            // Colour the physical shelf badge instead of showing it twice.
+            html = html.replace(/<span class="badge category">[\s\S]*?<\/span>/, badge);
+          } else {
+            // A display special edition can retain its branded edition badge.
+            html = html.replace(/(<div class="badges">[\s\S]*?)(<\/div><h3>)/, `$1${badge}$2`);
+          }
         }
         return html;
       };
@@ -198,7 +221,7 @@
           const row = document.createElement('div');
           row.className = 'detail';
           row.dataset.shelfSectionDetail = 'yes';
-          const value = typeof esc === 'function' ? esc(sectionLabel(derivedSection(game))) : sectionLabel(derivedSection(game));
+          const value = typeof esc === 'function' ? esc(physicalShelfLabel(physicalShelf(game))) : physicalShelfLabel(physicalShelf(game));
           row.innerHTML = `<span>Collection Shelf</span><strong>${value}</strong>`;
           const galleryRow = [...grid.children].find(child => child.querySelector('span')?.textContent === 'Gallery');
           if (galleryRow) galleryRow.insertAdjacentElement('afterend', row); else grid.appendChild(row);
@@ -209,133 +232,57 @@
     } catch (_) {}
   }
 
-  let selectedSection = STANDARD;
-  let applying = false;
-
-  function matchingContextGames() {
-    try {
-      const family = document.getElementById('familyFilter')?.value || '';
-      const consoleValue = canonicalPlatform(document.getElementById('platformFilter')?.value || '');
-      const gallery = document.getElementById('categoryFilter')?.value || '';
-      const type = document.getElementById('mediaTypeFilter')?.value || '';
-      return (state?.games || []).filter(game => {
-        const platform = canonicalPlatform(game.platform);
-        return (!family || familyOf(platform) === family) &&
-               (!consoleValue || platform === consoleValue) &&
-               (!gallery || game.category === gallery) &&
-               (!type || museumMediaType(game) === type);
-      });
-    } catch (_) { return []; }
-  }
-
-  function availableSections() {
-    const found = [...new Set(matchingContextGames().map(derivedSection))];
-    if (!found.length) return [STANDARD];
-    return found.sort((a,b) => sectionRank(a) - sectionRank(b) || a.localeCompare(b));
-  }
-
-  function ensureSectionUI() {
+  function renderPhysicalShelfTabs() {
     const filters = document.querySelector('#collection .filters');
-    const row = document.getElementById('museumFilterControls');
-    if (!filters || !row) return null;
-    let wrap = document.getElementById('shelfSectionWrap');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'shelfSectionWrap';
-      wrap.className = 'shelf-section-wrap';
-      wrap.innerHTML = '<div class="shelf-section-heading"><span>COLLECTION SHELF</span><small>Changes with platform & console</small></div><div id="shelfSectionTabs" class="shelf-section-tabs" role="group" aria-label="Choose collection shelf"></div>';
-      row.insertAdjacentElement('afterend', wrap);
-
-      const empty = document.createElement('div');
-      empty.id = 'shelfSectionEmpty';
-      empty.className = 'shelf-section-empty';
-      empty.textContent = 'No games found on this Collection Shelf for the current filters.';
-      document.querySelector('#collection .results-line')?.insertAdjacentElement('afterend', empty);
+    const gallery = document.getElementById('categoryFilter');
+    if (!filters || !gallery || typeof state === 'undefined') return;
+    const choices = physicalShelfOptions(state.games);
+    const current = gallery.value;
+    const prior = [...gallery.options].map(option => option.value);
+    if (JSON.stringify(prior) !== JSON.stringify(choices)) {
+      gallery.replaceChildren(...choices.map(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = physicalShelfLabel(value);
+        return option;
+      }));
+      gallery.value = choices.includes(current) ? current : 'Main Collection';
     }
-    return wrap;
-  }
-
-  function renderSectionTabs() {
-    const wrap = ensureSectionUI();
-    const tabs = document.getElementById('shelfSectionTabs');
-    if (!wrap || !tabs) return;
-    const sections = availableSections();
-    if (!sections.includes(selectedSection)) selectedSection = sections.includes(STANDARD) ? STANDARD : sections[0];
-    tabs.innerHTML = '';
-    sections.forEach(section => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `shelf-section-tab ${sectionClass(section)}`;
-      button.dataset.section = section;
-      button.setAttribute('aria-pressed', String(section === selectedSection));
-      button.textContent = sectionLabel(section);
-      button.addEventListener('click', () => {
-        selectedSection = section;
-        [...tabs.querySelectorAll('.shelf-section-tab')].forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.section === selectedSection)));
-        try { if (typeof collection === 'function') collection(); } catch (_) {}
-        setTimeout(applySectionToGrid, 0);
-      });
-      tabs.appendChild(button);
-    });
-  }
-
-  function applySectionToGrid() {
-    if (applying) return;
-    applying = true;
-    try {
-      const grid = document.getElementById('collectionGrid');
-      const count = document.getElementById('resultCount');
-      const empty = document.getElementById('shelfSectionEmpty');
-      if (!grid) return;
-      const cards = [...grid.querySelectorAll('.game-card[data-id]')];
-      if (!cards.length) {
-        if (empty) empty.style.display = 'none';
-        return;
-      }
-      let visible = 0;
-      cards.forEach(cardEl => {
-        const game = state?.games?.find(item => String(item.id) === String(cardEl.dataset.id));
-        const show = game && derivedSection(game) === selectedSection;
-        cardEl.style.display = show ? '' : 'none';
-        if (show) visible++;
-      });
-      if (count) {
-        const sortMode = document.getElementById('sortFilter')?.value || '';
-        const priceSuffix = (sortMode === 'priceHigh' || sortMode === 'priceLow') ? ' with recorded prices' : '';
-        count.textContent = `${visible} ${visible === 1 ? 'record' : 'records'} • ${sectionLabel(selectedSection)}${priceSuffix}`;
-      }
-      if (empty) empty.style.display = visible ? 'none' : 'block';
-    } finally {
-      applying = false;
+    let selector = document.getElementById('shelfSelector');
+    if (!selector) {
+      selector = document.createElement('div');
+      selector.id = 'shelfSelector';
+      selector.className = 'shelf-selector reveal';
+      selector.setAttribute('role','group');
+      selector.setAttribute('aria-label','Choose collection shelf');
+      filters.before(selector);
     }
+    const optionsKey = JSON.stringify(choices);
+    if (selector.dataset.optionsKey !== optionsKey) {
+      selector.dataset.optionsKey = optionsKey;
+      selector.replaceChildren(...choices.map(value => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const branded = value && value !== 'Main Collection' && value !== 'Display Gallery';
+        button.className = 'shelf-tab' + (branded ? ' branded ' + sectionClass(value) : '');
+        button.dataset.shelf = value;
+        const icon = document.createElement('span');
+        icon.className = 'shelf-tab-icon';
+        icon.setAttribute('aria-hidden','true');
+        icon.textContent = value === 'Main Collection' ? '🎮' : value === 'Display Gallery' ? '🏆' : value ? '💿' : '🏛️';
+        const text = document.createElement('span');
+        text.textContent = physicalShelfLabel(value);
+        button.append(icon,text);
+        button.addEventListener('click', () => {
+          gallery.value = value;
+          gallery.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        return button;
+      }));
+    }
+    selector.querySelectorAll('.shelf-tab').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.shelf === gallery.value)));
   }
-
-  function refreshSections() {
-    renderSectionTabs();
-    setTimeout(applySectionToGrid, 0);
-  }
-
-  function wireCollection() {
-    const grid = document.getElementById('collectionGrid');
-    if (!grid) return;
-    const refresh = () => setTimeout(refreshSections, 20);
-    ['familyFilter','platformFilter','categoryFilter','mediaTypeFilter'].forEach(id => {
-      const el = document.getElementById(id);
-      el?.addEventListener('input', refresh);
-      el?.addEventListener('change', refresh);
-    });
-    ['searchInput','sortFilter'].forEach(id => {
-      const el = document.getElementById(id);
-      el?.addEventListener('input', () => setTimeout(applySectionToGrid, 20));
-      el?.addEventListener('change', () => setTimeout(applySectionToGrid, 20));
-    });
-    document.getElementById('clearFilters')?.addEventListener('click', () => {
-      selectedSection = STANDARD;
-      setTimeout(refreshSections, 30);
-    });
-    new MutationObserver(() => setTimeout(applySectionToGrid, 0)).observe(grid, {childList:true});
-    refreshSections();
-  }
+  window.MUSEUM_RENDER_PHYSICAL_SHELVES = renderPhysicalShelfTabs;
 
   function possibleSectionsForConsole(platform) {
     const p = canonicalPlatform(platform);
@@ -382,6 +329,7 @@
           if (added) {
             added.shelfSection = chosen;
             if (typeof save === 'function') save();
+            if (typeof render === 'function') render();
           }
         } catch (_) {}
         return result;
@@ -399,7 +347,7 @@
       const headers = ['ID','Game','Platform','Edition','Collection Shelf','Series','Category','Shop','Price','Purchase Date','Type','Display Copy','Notes','Image'];
       const quote = value => `"${String(value ?? '').replaceAll('"','""')}"`;
       const rows = (state?.games || []).map(game => [
-        game.id,game.title,game.platform,game.edition,sectionLabel(derivedSection(game)),game.series,game.category,game.shop,game.price,game.date,museumMediaType(game),game.display,game.notes,game.image
+        game.id,game.title,game.platform,game.edition,physicalShelfLabel(physicalShelf(game)),game.series,game.category,game.shop,game.price,game.date,museumMediaType(game),game.display,game.notes,game.image
       ].map(quote).join(','));
       if (typeof download === 'function') download(`game-museum-catalogue-${new Date().toISOString().slice(0,10)}.csv`,'text/csv;charset=utf-8',[headers.join(','),...rows].join('\n'));
     };
@@ -412,7 +360,7 @@
     patchDetails();
     if (document.getElementById('museumFilterControls') && typeof state !== 'undefined') {
       try { if (typeof collection === 'function') collection(); } catch (_) {}
-      wireCollection();
+      renderPhysicalShelfTabs();
       wireAddForm();
       patchCsvExport();
       try { if (typeof dashboard === 'function') dashboard(); } catch (_) {}
@@ -421,8 +369,8 @@
     if (attempt < 15) setTimeout(() => boot(attempt + 1), 100);
   }
 
-  document.getElementById('resetBtn')?.addEventListener('click', () => setTimeout(() => { patchEverywhere(); refreshSections(); }, 50));
-  document.getElementById('importFile')?.addEventListener('change', () => setTimeout(() => { patchEverywhere(); refreshSections(); }, 300));
+  document.getElementById('resetBtn')?.addEventListener('click', () => setTimeout(() => { patchEverywhere(); renderPhysicalShelfTabs(); if (typeof collection === 'function') collection(); }, 50));
+  document.getElementById('importFile')?.addEventListener('change', () => setTimeout(() => { patchEverywhere(); renderPhysicalShelfTabs(); if (typeof collection === 'function') collection(); }, 300));
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(() => boot(), 80));
   else setTimeout(() => boot(), 80);

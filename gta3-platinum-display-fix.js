@@ -200,6 +200,7 @@
         if (!game) return;
         const section = shelfOf(game);
         const badges = [...cardEl.querySelectorAll('.shelf-section-badge')];
+        if (section && section !== STANDARD && badges.length === 1 && badges[0].textContent === section && badges[0].classList.contains(shelfClass(section))) return;
         badges.forEach(badge => badge.remove());
         if (!section || section === STANDARD) return;
         const row = cardEl.querySelector('.badges');
@@ -228,7 +229,7 @@
     if (missingModernUi) {
       loadFreshScript(
         'museum-platform-recovery-script',
-        './platform-standard.js?recovery=20260820-3',
+        './platform-standard.js?recovery=20261227-2',
         () => setTimeout(recoverCollectionShelves, 120)
       );
     } else {
@@ -238,10 +239,10 @@
 
   function recoverCollectionShelves() {
     if (!document.getElementById('museumFilterControls')) return;
-    if (!document.getElementById('shelfSectionWrap')) {
+    if (typeof window.MUSEUM_RENDER_PHYSICAL_SHELVES !== 'function') {
       loadFreshScript(
         'museum-shelf-recovery-script',
-        './shelf-sections.js?recovery=20260820-4',
+        './shelf-sections.js?recovery=20261227-4',
         () => setTimeout(authoritativeRefresh, 180)
       );
     }
