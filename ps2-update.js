@@ -215,7 +215,9 @@
       const matchingIndexes=[];
       data.games.forEach((game,index)=>{
         const samePlatform=canonicalPlatform(game.platform)===record.platform;
-        if(game.id===record.id || (samePlatform&&titleMatches(game,record)))matchingIndexes.push(index);
+        // GTA III's Standard and Platinum PS2 copies are distinct physical records.
+        const sameEditionForGta3=record.id!=='GM-0170'||(game.id!=='GM-0175'&&normal(game.edition||'Standard')===normal(record.edition||'Standard'));
+        if(game.id===record.id || (samePlatform&&titleMatches(game,record)&&sameEditionForGta3))matchingIndexes.push(index);
       });
 
       if(matchingIndexes.length){
